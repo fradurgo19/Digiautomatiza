@@ -76,6 +76,7 @@ export async function enviarCorreoMasivo(datos: EnvioMasivoCorreo): Promise<Resu
         destinatarios: datos.destinatarios,
         asunto: datos.asunto,
         mensaje: datos.mensaje,
+        usarBrochure: datos.usarBrochure === true,
         // Nota: Los archivos no se envían en JSON, se omiten por ahora
         // TODO: Implementar subida a Supabase Storage y enviar URLs
       });
@@ -86,6 +87,7 @@ export async function enviarCorreoMasivo(datos: EnvioMasivoCorreo): Promise<Resu
       formData.append('destinatarios', JSON.stringify(datos.destinatarios));
       formData.append('asunto', datos.asunto);
       formData.append('mensaje', datos.mensaje);
+      formData.append('usarBrochure', datos.usarBrochure === true ? 'true' : 'false');
       
       if (datos.archivosAdjuntos && datos.archivosAdjuntos.length > 0) {
         datos.archivosAdjuntos.forEach((archivo) => {

@@ -18,6 +18,11 @@ import {
   type PaginatedResponse,
 } from '../services/databaseService';
 import { enviarWhatsAppMasivo, formatearNumeroWhatsApp, validarNumerosWhatsApp } from '../services/whatsappService';
+import {
+  BROCHURE_ASUNTO_DEFAULT,
+  BROCHURE_MENSAJE_SUGERIDO,
+  BROCHURE_PREVIEW_URL,
+} from '../templates/brochureComercial';
 
 type ClienteForm = {
   nombre: string;
@@ -462,6 +467,7 @@ export default function ClientesPage() {
     asunto: '',
     mensaje: '',
     archivos: [] as File[],
+    usarBrochure: false,
   });
 
   const plantillasWhatsApp = useMemo(() => [
@@ -676,6 +682,7 @@ export default function ClientesPage() {
         asunto: envioCorreo.asunto,
         mensaje: envioCorreo.mensaje,
         archivosAdjuntos: envioCorreo.archivos,
+        usarBrochure: envioCorreo.usarBrochure,
       });
 
       // Mostrar resultado
@@ -699,13 +706,26 @@ export default function ClientesPage() {
       
       setIsEnvioCorreoModalOpen(false);
       setSelectedClientes([]);
-      setEnvioCorreo({ asunto: '', mensaje: '', archivos: [] });
+      setEnvioCorreo({ asunto: '', mensaje: '', archivos: [], usarBrochure: false });
     } catch (error) {
       console.error('Error al enviar correos masivos:', error);
       const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
       alert(`Error al enviar correos: ${errorMessage}`);
     }
   };
+
+  const handleActivarBrochure = useCallback(() => {
+    setEnvioCorreo((prev) => ({
+      ...prev,
+      usarBrochure: true,
+      asunto: prev.asunto.trim() ? prev.asunto : BROCHURE_ASUNTO_DEFAULT,
+      mensaje: prev.mensaje.trim() ? prev.mensaje : BROCHURE_MENSAJE_SUGERIDO,
+    }));
+  }, []);
+
+  const handleDesactivarBrochure = useCallback(() => {
+    setEnvioCorreo((prev) => ({ ...prev, usarBrochure: false }));
+  }, []);
 
   const handleRowCheckboxChange = (clienteId: string) => {
     const next = getNextStateAfterRowToggle(selectAllMode, clientes, clienteId, selectedClientes);
@@ -1380,6 +1400,44 @@ export default function ClientesPage() {
           size="lg"
         >
           <div className="space-y-4 rounded-3xl bg-gradient-to-br from-emerald-50 via-emerald-100 to-white border border-emerald-200 p-6 shadow-lg shadow-emerald-100/60">
+            {/* Brochure comercial */}
+            <div className="rounded-2xl border border-emerald-300 bg-white/80 p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <p className="text-sm font-bold text-emerald-900">
+                    Brochure comercial Digiautomatiza
+                  </p>
+                  <p className="text-xs text-emerald-700 mt-1">
+                    Portafolio profesional de los 6 servicios, listo para vender y enviar por correo.
+                  </p>
+                </div>
+                {envioCorreo.usarBrochure ? (
+                  <Button type="button" variant="outline" size="sm" onClick={handleDesactivarBrochure}>
+                    Quitar brochure
+                  </Button>
+                ) : (
+                  <Button type="button" variant="primary" size="sm" onClick={handleActivarBrochure}>
+                    Usar brochure
+                  </Button>
+                )}
+              </div>
+              {envioCorreo.usarBrochure && (
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800 space-y-1">
+                  <p>
+                    Se enviará el brochure HTML profesional. Tu mensaje de abajo queda como nota personalizada del comercial.
+                  </p>
+                  <a
+                    href={BROCHURE_PREVIEW_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex font-semibold text-emerald-700 underline hover:text-emerald-900"
+                  >
+                    Vista previa del brochure
+                  </a>
+                </div>
+              )}
+            </div>
+
             <Input
               label="Asunto *"
               value={envioCorreo.asunto}
@@ -1391,12 +1449,16 @@ export default function ClientesPage() {
               labelClassName="text-emerald-800"
             />
             <TextArea
-              label="Mensaje *"
+              label={envioCorreo.usarBrochure ? 'Nota personalizada del comercial (opcional)' : 'Mensaje *'}
               value={envioCorreo.mensaje}
               onChange={(e) => setEnvioCorreo({ ...envioCorreo, mensaje: e.target.value })}
               fullWidth
               rows={6}
-              placeholder="Escribe tu mensaje aquí..."
+              placeholder={
+                envioCorreo.usarBrochure
+                  ? 'Ej: Hola, te comparto nuestro portafolio y quedo atento para agendar una sesión...'
+                  : 'Escribe tu mensaje aquí...'
+              }
               className="bg-white/90 border-emerald-200 focus:ring-emerald-500 focus:border-emerald-500"
               textClassName="text-emerald-900 placeholder:text-emerald-500"
               labelClassName="text-emerald-800"
@@ -1420,9 +1482,9 @@ export default function ClientesPage() {
               variant="primary"
               fullWidth
               onClick={handleEnvioMasivoCorreo}
-              disabled={!envioCorreo.asunto || !envioCorreo.mensaje}
+              disabled={!envioCorreo.asunto || (!envioCorreo.usarBrochure && !envioCorreo.mensaje)}
             >
-              Enviar Correos
+              {envioCorreo.usarBrochure ? 'Enviar Brochure Comercial' : 'Enviar Correos'}
             </Button>
           </div>
         </Modal>

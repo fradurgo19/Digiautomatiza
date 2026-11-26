@@ -2,6 +2,7 @@
 import nodemailer from 'nodemailer';
 import { Resend } from 'resend';
 import prisma from './lib/prisma.mjs';
+import { getBrochureComercialHtml } from './lib/brochureComercial.mjs';
 
 // Configuración del proveedor de email
 const EMAIL_PROVIDER = (process.env.EMAIL_PROVIDER || 'gmail').toLowerCase();
@@ -122,6 +123,22 @@ function setCORSHeaders(res, req) {
 }
 
 // Template HTML para envío masivo
+/**
+ * Selecciona la plantilla HTML del correo masivo.
+ * - usarBrochure=true → brochure comercial profesional (portafolio completo).
+ * - Si el mensaje ya es un brochure (marcador), se usa tal cual.
+ * - En cualquier otro caso → plantilla estándar con mensaje personalizado.
+ */
+function resolverHtmlMasivo(mensaje, usarBrochure) {
+  if (usarBrochure === true || usarBrochure === 'true') {
+    return getBrochureComercialHtml(mensaje);
+  }
+  if (typeof mensaje === 'string' && mensaje.includes('DIGIAUTO-BROCHURE')) {
+    return mensaje;
+  }
+  return getEmailTemplateMasivo(mensaje);
+}
+
 function getEmailTemplateMasivo(mensaje) {
   return `
 <!DOCTYPE html>
@@ -313,6 +330,7 @@ export default async function handler(req, res) {
       const asunto = bodyData.asunto || '';
       const mensaje = bodyData.mensaje || '';
       const archivos = bodyData.archivos || [];
+      const usarBrochure = bodyData.usarBrochure === true || bodyData.usarBrochure === 'true';
 
       if (!destinatarios || !Array.isArray(destinatarios) || destinatarios.length === 0) {
         return res.status(400).json({
@@ -321,10 +339,14 @@ export default async function handler(req, res) {
         });
       }
 
-      if (!asunto || !mensaje) {
+      // Con brochure: basta el asunto (el mensaje personalizado es opcional).
+      // Sin brochure: asunto + mensaje siguen siendo obligatorios.
+      if (!asunto || (!usarBrochure && !mensaje)) {
         return res.status(400).json({
           success: false,
-          error: 'Asunto y mensaje son requeridos'
+          error: usarBrochure
+            ? 'El asunto es requerido para enviar el brochure'
+            : 'Asunto y mensaje son requeridos'
         });
       }
 
@@ -342,7 +364,7 @@ export default async function handler(req, res) {
       };
 
       const attachments = [];
-      const htmlContent = getEmailTemplateMasivo(mensaje);
+      const htmlContent = resolverHtmlMasivo(mensaje, usarBrochure);
 
       // Enviar correos en paralelo con límite de concurrencia optimizado para SMTP/Gmail
       // Reducir concurrencia a 10 para evitar sobrecargar Gmail y reducir errores temporales

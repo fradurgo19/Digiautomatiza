@@ -95,6 +95,8 @@ export interface EnvioMasivoCorreo {
   asunto: string;
   mensaje: string;
   archivosAdjuntos?: File[];
+  /** Si true, el backend envía el brochure comercial profesional Digiautomatiza */
+  usarBrochure?: boolean;
 }
 
 // Tipo para envío masivo de WhatsApp

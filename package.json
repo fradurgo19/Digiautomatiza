@@ -16,7 +16,8 @@
     "api:server": "cd server && npm start",
     "api:dev": "cd server && npm run dev",
     "email:server": "cd server && npm run email",
-    "email:dev": "cd server && npm run email:dev"
+    "email:dev": "cd server && npm run email:dev",
+    "brochures:pdf": "node scripts/generate-brochures-pdf.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
